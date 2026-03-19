@@ -1,0 +1,75 @@
+1. aprire mamp (deve avviarsi se non va bisogna reintallarlo)
+2. aprire MySQL workbench e vedere se è verde (password root)
+3. andare su C:\MAMP\bin\mongodb e aprire il file startServer
+4. aprire MongoDBCompass e aprire la connessione
+
+non serve
+cd C:\Users\sofia\Basi di Dati\ProgettoBasiDiDati\DockerProgetto
+docker compose up -d
+docker ps
+
+docker compose down
+
+------------------------------------------------------------------
+qui vanno messi tutti i file php per far funzionere tutto
+C:\MAMP\htdocs\BOSTARTER
+
+file di collegamento MySQL e testarlo --> db_mysql.php
+http://localhost/BOSTARTER/db_mysql.php
+
+ora bisogna instaurare la connessione con mongodb --> db_mongo.php
+
+http://localhost/BOSTARTER/config.php
+
+reindirizzamento
+
+
+
+io in profile.html ho una sezione commento che mi permette di inviare commenti ad un determinato progetto
+
+io ho questa stored procedure nel db
+# Inserimento di un commento relativo ad un progetto
+DELIMITER $
+CREATE PROCEDURE InserisciCommento(IN emailUtente VARCHAR(150), IN emailUtenteCreatore VARCHAR(150), IN nomeProgetto VARCHAR(50), IN testo VARCHAR(255))
+BEGIN
+    INSERT INTO COMMENTO (dataCommento, emailUtente, emailUtenteCreatore, nomeProgetto, testo, testoRisposta, dataRisposta)
+    VALUES (CURRENT_TIMESTAMP(), emailUtente, emailUtenteCreatore, nomeProgetto, testo, NULL, NULL);
+END 
+$ DELIMITER ;
+
+questa stored procedure mi dovrebbe permettere l'inserimento di commenti a quel determinato progetto però per farlo ha bisogno dell'email utente creatore
+
+
+
+quindi riassumendoti la logica, cliccando su candidati dalla pagina dei profili richiesti usando questa stored procedure 
+# Inserimento di una candidatura per un profilo rihiesto per la realizzazione di un progetto software
+DELIMITER $
+CREATE PROCEDURE InserisciCandidatura(IN emailUtente VARCHAR(150), IN nomeProfilo VARCHAR(50))
+BEGIN
+    DECLARE utenteEsistente INT DEFAULT 0;
+    DECLARE profiloEsistente INT DEFAULT 0;
+    DECLARE skillMatch INT DEFAULT 0;
+    DECLARE totalRequired INT DEFAULT 0;
+    DECLARE candidaturaEsistente INT DEFAULT 0;
+
+    SET utenteEsistente = (SELECT COUNT(*) FROM UTENTE WHERE email = emailUtente);
+    SET profiloEsistente = (SELECT COUNT(*) FROM PROFILO WHERE nome = nomeProfilo);
+
+    IF (utenteEsistente > 0 AND profiloEsistente > 0) THEN
+        SET candidaturaEsistente = (SELECT COUNT(*) 
+									FROM CANDIDATURA 
+									WHERE ((emailUtente = emailUtente) AND (nomeProfilo = nomeProfilo)));
+        IF candidaturaEsistente = 0 THEN
+            SET skillMatch = (SELECT COUNT(*) 
+							  FROM RICHIESTA R JOIN INDICAZIONE I ON (R.competenzaSkill = I.competenzaSkill)
+							  WHERE ((R.nomeProfilo = nomeProfilo) AND (I.emailUtente = emailUtente) AND (I.livello >= R.livelloRichiesto)));
+            SET totalRequired = (SELECT COUNT(*) FROM RICHIESTA WHERE nomeProfilo = nomeProfilo);
+            IF skillMatch = totalRequired THEN
+                INSERT INTO CANDIDATURA (emailUtente, nomeProfilo, stato) 
+                VALUES (emailUtente, nomeProfilo, 'in attesa');
+            END IF;
+        END IF;
+    END IF;
+END 
+$ DELIMITER ;
+che dovrai controllare e mi dovrà inserire nel db le candidature che saranno poi visualizzabili nel profilo del creatore 
